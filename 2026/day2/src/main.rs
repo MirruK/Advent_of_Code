@@ -46,25 +46,59 @@ fn pool_from(input: &str) -> HashMap<char, i32> {
     m
 }
 
-fn get_furthest(pool: &mut HashMap<i32, i32>, curr: i32) -> i32 {
-    let mut a = curr;
-    while !pool.get(&a).is_some() {
-        a = curr + 1;
+fn cycle(n: i32) -> i32 {
+    match n % 6 {
+        0 => 6,
+        _ => n % 6,
     }
-    pool.insert(a, pool.get(&a).unwrap_or(&0) - 1);
-    a
 }
 
-fn main() {
-    let instructions = include_str!("../input.txt").strip_suffix("\n").unwrap();
+fn get_furthest(pool: &HashMap<char, i32>, curr: i32) -> (i32, char) {
+    let mut a = cycle(curr);
+    let mut repeat = false;
+    let mut vo = pool.get(&pos_to_color(a));
+    while vo.is_none_or(|x| x == &0) {
+        if repeat && (a == curr) {
+            // Indicate end of instruction stream
+            return (-1, 'r');
+        }
+        repeat = true;
+        a = cycle(a - 1);
+        dbg!(a);
+        vo = pool.get(&pos_to_color(a));
+        dbg!(vo);
+    }
+    let color = pos_to_color(a);
+    (a, color)
+}
+
+fn calculate_distance(instructions: &str, start: (i32, char)) -> i32 {
     let mut dist = 0;
 
-    instructions.chars().fold((1, 'r'), |acc, curr| {
+    instructions.chars().fold(start, |acc, curr| {
         let d = mov((acc.0, curr));
         dist += d.0;
         return (color_to_pos(d.1), d.1);
     });
+    dist
+}
+
+fn main() {
+    let instructions = include_str!("../input.txt").strip_suffix("\n").unwrap();
     let mut m = pool_from(instructions);
-    while get_furthest(m, curr) != 1 {}
-    dbg!(dist);
+    let curr = 1;
+    let dist_part1 = calculate_distance(instructions, (1, 'r'));
+    // Build the optimal sequence of jumps
+    let mut seq = String::with_capacity(instructions.len());
+    while let (curr, remove) = get_furthest(&m, curr)
+        && curr != -1
+    {
+        seq.push(remove);
+        // Decrement
+        m.insert(remove, m.get(&remove).unwrap_or(&1) - 1);
+    }
+    dbg!(&seq);
+    let dist_part2 = calculate_distance(&seq, (1, 'r'));
+    dbg!(dist_part1);
+    dbg!(dist_part2);
 }
