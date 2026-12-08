@@ -21,29 +21,95 @@
 
 */
 
-use std::collections::VecDeque;
+use std::collections::HashSet;
 
-fn count(a: &Vec<char>, max_length: u32) -> Vec<&str> {
-    assert!(a.len() > 0);
-    let mut ret = vec![];
-    let reset_char = a[0];
-    let last_char = a.last().unwrap();
-    let mut acc: VecDeque<char> = VecDeque::with_capacity(a.len().pow(max_length));
-    acc.push_front(reset_char);
-    let mut nth = 0;
-    while (acc.len() <= max_length as usize) {
-        while let Some(c) = acc.get(nth) {
-            if c == last_char && acc.len() - 1 == nth {
-                acc[nth] = reset_char;
-            } else {
-                break;
-            }
+fn count(n: usize, alphabet: &str) -> Vec<String> {
+    let max_num = (alphabet.len() - 1).to_string();
+    let mut s: Vec<String> = "0".repeat(n).chars().map(|c| c.to_string()).collect();
+    let f: Vec<String> = vec![max_num.clone(); n];
+    let mut strs: Vec<String> = vec![];
+    let mut nth = s.len() - 1;
+    loop {
+        strs.push(s.join(""));
+        if s == f {
+            return strs;
         }
-        acc[acc.len() - 1] = todo!();
+        if s[nth] == max_num {
+            s[nth] = "0".to_string();
+            if nth > 0 {
+                nth -= 1;
+            } else {
+                nth = s.len() - 1;
+            }
+        } else {
+            s[nth] = (s[nth].parse::<usize>().unwrap() + 1).to_string();
+            nth = s.len() - 1;
+        }
     }
-    ret
+}
+
+fn s_contains_pattern(pat: &str, s: &str) -> bool {
+    let bs = s.as_bytes();
+    // for offset in 0..pat.len() {
+    let pat_str = pat.to_string();
+    let mut repeated_pat = pat_str.clone(); // = pat_str[offset..].to_string() + &pat_str;
+    while repeated_pat.len() <= s.len() {
+        repeated_pat = repeated_pat + &pat_str;
+    }
+    // dbg!(&repeated_pat);
+    for (idx, c) in repeated_pat.char_indices() {
+        if idx >= s.len() {
+            // println!("Matching pattern and string");
+            // dbg!(pat);
+            // dbg!(s);
+            return true;
+        }
+        if bs[idx] != (c as u8) && bs[idx] != ('?' as u8) {
+            return false;
+        }
+        // }
+    }
+    true
 }
 
 fn main() {
-    let alphabet = "helowrd";
+    let input = include_str!("../input_trunc.txt");
+
+    let mut tot = 0;
+    for line in input.lines() {
+        let mut h: HashSet<char> = line.chars().collect();
+        h.remove(&'?');
+        if h.is_empty() || h.len() == 1 {
+            tot += 1;
+            continue;
+        }
+        let alphabet: String = h.iter().collect();
+        'inner: for n in 1..line.len() {
+            let strs = count(n, &alphabet);
+            // dbg!(&n);
+            // dbg!(&alphabet);
+            // dbg!(&strs.len());
+            let patterns: Vec<String> = strs
+                .iter()
+                .map(|v| {
+                    v.chars()
+                        .map(|c| {
+                            let idx: u32 = c.to_digit(10).unwrap();
+                            return alphabet.as_bytes()[idx as usize] as char;
+                        })
+                        .collect()
+                })
+                .collect();
+            for pat in patterns {
+                if s_contains_pattern(&pat, line) {
+                    dbg!(&line);
+                    dbg!(pat.len());
+                    tot += pat.len();
+                    break 'inner;
+                }
+            }
+        }
+        // break;
+    }
+    dbg!(tot);
 }
