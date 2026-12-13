@@ -21,7 +21,12 @@
 
 */
 
-use std::collections::HashSet;
+use std::{
+    collections::HashSet,
+    fs::File,
+    io::Write,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 fn count(n: usize, alphabet: &str) -> Vec<String> {
     let max_num = (alphabet.len() - 1).to_string();
@@ -72,8 +77,22 @@ fn s_contains_pattern(pat: &str, s: &str) -> bool {
     true
 }
 
+fn divmod(p: u64, q: u64) -> (u64, u64) {
+    (p / q, p % q)
+}
+
 fn main() {
-    let input = include_str!("../input_trunc.txt");
+    let input = include_str!("../input.txt");
+    let tod = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let secs_from_midnight = tod % 86400;
+    let (hh_notz, rem) = divmod(secs_from_midnight, 3600);
+    let hh = hh_notz + 2;
+    let (mm, ss) = divmod(rem, 60);
+    let of = format!("out-{hh}:{mm}:{ss}.out",);
+    let mut outfile = File::create(of).unwrap();
 
     let mut tot = 0;
     for line in input.lines() {
@@ -84,7 +103,7 @@ fn main() {
             continue;
         }
         let alphabet: String = h.iter().collect();
-        'inner: for n in 1..line.len() {
+        'inner: for n in 1..line.len() + 1 {
             let strs = count(n, &alphabet);
             // dbg!(&n);
             // dbg!(&alphabet);
@@ -102,12 +121,14 @@ fn main() {
                 .collect();
             for pat in patterns {
                 if s_contains_pattern(&pat, line) {
-                    dbg!(&line);
-                    dbg!(pat.len());
+                    let _ = outfile.write(format!("input: {}\t", &line).as_bytes());
+                    let _ = outfile
+                        .write(format!("pattern: {pat}\t length: {}\n", pat.len()).as_bytes());
                     tot += pat.len();
                     break 'inner;
                 }
             }
+            let _ = outfile.write(format!("input: {}\t NO PATTERN MATCHED \n", &line).as_bytes());
         }
         // break;
     }
