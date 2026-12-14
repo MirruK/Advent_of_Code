@@ -1,6 +1,8 @@
+use std::collections::HashSet;
+
 use regex::regex;
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 enum Instruction {
     AppendNum(i32),
     Bksp,
@@ -60,45 +62,52 @@ fn exec(tape: i32, i: Instruction) -> i32 {
     }
 }
 
-fn combinations_take_three(xs: &Vec<Instruction>) -> Vec<(Instruction, Instruction, Instruction)> {
-    vec![(Instruction::Bksp, Instruction::Bksp, Instruction::Bksp)]
-    /*
-    python draft:
-
-    from typing import Set
-
-
-    def c(n: int, p: Set[int], acc: list[tuple[int]]):
-        if n == 0:
-            return []
-        if n == 1:
-            return tuple(p)
-        for e in p:
-            print(f"{e = }")
-            for el in c(n - 1, p.difference([e]), []):
-                if isinstance(el, int):
-                    acc += (e, el)
-                else:
-                    acc.append((e, *el))
-        return acc
-
-
-    print(c(3, set([1, 3, 5, 11, 33]), []))
-
-
-        */
+fn permutations_take_n(xs: &Vec<Instruction>, n: i32) -> Vec<Vec<Instruction>> {
+    let mut old_set: Vec<Vec<Instruction>> = xs.iter().map(|v| vec![*v]).collect();
+    let mut new_set: Vec<Vec<Instruction>> = vec![];
+    for k in 0..n - 1 {
+        for m in 0..xs.len() {
+            let part: Vec<Vec<Instruction>> = old_set
+                .iter()
+                .map(|v| {
+                    let mut tmp: Vec<Instruction> = v.to_vec();
+                    tmp.push(xs[m]);
+                    return tmp;
+                })
+                .collect();
+            new_set.extend(part);
+        }
+        if k == n - 2 {
+            return new_set;
+        }
+        std::mem::swap(&mut new_set, &mut old_set);
+        new_set.clear();
+    }
+    new_set
 }
 
 fn main() {
-    let instructions_s = include_str!("../test.txt");
+    let instructions_s = include_str!("../input.txt");
     let instructions: Vec<Instruction> = instructions_s
         .split_whitespace()
         .map(|s| parse_instruction(s))
         .collect();
+    let permutations = permutations_take_n(&instructions, 3);
     dbg!(&instructions);
+    dbg!(&permutations);
     let mut tape = 0;
-    for i in instructions {
-        dbg! {tape};
-        tape = exec(tape, i);
+    let mut uniq: HashSet<i32> = HashSet::new();
+    dbg! {tape};
+    for perm in permutations {
+        for i in perm {
+            tape = exec(tape, i);
+        }
+        // if tape != 0 {
+        // dbg! {tape};
+        // }
+        uniq.insert(tape);
+        tape = 0;
     }
+    dbg!(uniq.iter().sum::<i32>());
+    // dbg!(uniq);
 }
